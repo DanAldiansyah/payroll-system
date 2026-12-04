@@ -97,3 +97,46 @@ it('locks payroll and prevents further editing', function (): void {
     expect($payroll->status)->toBe('locked')
         ->and(PayrollResource::canEdit($payroll))->toBeFalse();
 });
+
+it('downloads employee payslip as pdf', function (): void {
+    $employee = Employee::factory()->create([
+        'nip' => 'ST-0001',
+        'name' => 'Budi Santoso',
+        'division' => 'Produksi',
+    ]);
+    $payroll = Payroll::factory()->for($employee)->create([
+        'month' => 3,
+        'year' => 2026,
+        'basic_salary' => 3500000,
+        'fixed_allowance' => 500000,
+        'net_salary' => 4000000,
+    ]);
+
+    Livewire::test(ListPayrolls::class)
+        ->callAction(TestAction::make('downloadPayslip')->table($payroll))
+        ->assertHasNoActionErrors()
+        ->assertFileDownloaded('slip-gaji-ST-0001-2026-03.pdf', contentType: 'application/pdf');
+});
+
+it('exports payroll summary to csv for bank transfer', function (): void {
+    $employee = Employee::factory()->create([
+        'nip' => 'ST-0002',
+        'name' => 'Siti Aminah',
+    ]);
+    Payroll::factory()->for($employee)->create([
+        'month' => 3,
+        'year' => 2026,
+        'net_salary' => 6600000,
+    ]);
+
+    Livewire::test(ListPayrolls::class)
+        ->callAction('exportCsv', data: [
+            'month' => 3,
+            'year' => 2026,
+        ])
+        ->assertHasNoActionErrors()
+        ->assertFileDownloaded(
+            content: "\xEF\xBB\xBF\"Nama Karyawan\",NIP,\"Total Gaji Bersih\"\n\"Siti Aminah\",ST-0002,6600000.00\n",
+            contentType: 'text/csv; charset=UTF-8',
+        );
+});

@@ -13,6 +13,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Support\Icons\Heroicon;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ListPayrolls extends ListRecords
 {
@@ -98,7 +99,79 @@ class ListPayrolls extends ListRecords
                         ->success()
                         ->send();
                 }),
+            Action::make('exportCsv')
+                ->label('Ekspor CSV')
+                ->icon(Heroicon::OutlinedArrowDownTray)
+                ->color('gray')
+                ->modalHeading('Ekspor Rekap Penggajian (CSV Transfer Bank)')
+                ->modalSubmitActionLabel('Unduh CSV')
+                ->schema([
+                    Select::make('month')
+                        ->label('Bulan (Opsional)')
+                        ->options([
+                            1 => 'Januari',
+                            2 => 'Februari',
+                            3 => 'Maret',
+                            4 => 'April',
+                            5 => 'Mei',
+                            6 => 'Juni',
+                            7 => 'Juli',
+                            8 => 'Agustus',
+                            9 => 'September',
+                            10 => 'Oktober',
+                            11 => 'November',
+                            12 => 'Desember',
+                        ])
+                        ->placeholder('Semua Bulan'),
+                    TextInput::make('year')
+                        ->label('Tahun (Opsional)')
+                        ->numeric()
+                        ->minValue(2020)
+                        ->maxValue(2100)
+                        ->placeholder('Semua Tahun'),
+                ])
+                ->action(function (array $data): StreamedResponse {
+                    $query = Payroll::query()
+                        ->with('employee')
+                        ->when(filled($data['month'] ?? null), fn ($q) => $q->where('month', (int) $data['month']))
+                        ->when(filled($data['year'] ?? null), fn ($q) => $q->where('year', (int) $data['year']))
+                        ->orderBy('year', 'desc')
+                        ->orderBy('month', 'desc');
+
+                    $payrolls = $query->get();
+                    $filename = 'rekap-payroll-'.now()->format('Ymd-His').'.csv';
+
+                    return response()->streamDownload(function () use ($payrolls): void {
+                        $handle = fopen('php://output', 'w');
+
+                        if ($handle === false) {
+                            return;
+                        }
+
+                        fwrite($handle, "\xEF\xBB\xBF");
+                        fputcsv($handle, ['Nama Karyawan', 'NIP', 'Total Gaji Bersih']);
+
+                        foreach ($payrolls as $payroll) {
+                            fputcsv($handle, [
+                                $this->sanitizeCsvCell($payroll->employee->name),
+                                $this->sanitizeCsvCell($payroll->employee->nip),
+                                number_format((float) $payroll->net_salary, 2, '.', ''),
+                            ]);
+                        }
+
+                        fclose($handle);
+                    }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+                }),
             CreateAction::make(),
         ];
+    }
+
+    private function sanitizeCsvCell(string $value): string
+    {
+        if ($value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'".$value;
+        }
+
+        return $value;
     }
 }

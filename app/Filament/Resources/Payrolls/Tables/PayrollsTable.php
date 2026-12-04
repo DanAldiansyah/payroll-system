@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Payrolls\Tables;
 
 use App\Models\Payroll;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -11,6 +12,7 @@ use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PayrollsTable
 {
@@ -55,6 +57,28 @@ class PayrollsTable
                 //
             ])
             ->recordActions([
+                Action::make('downloadPayslip')
+                    ->label('Unduh Slip Gaji PDF')
+                    ->icon(Heroicon::OutlinedDocumentArrowDown)
+                    ->color('info')
+                    ->action(function (Payroll $record): StreamedResponse {
+                        $record->loadMissing('employee');
+                        $pdf = Pdf::loadView('pdf.payslip', ['payroll' => $record]);
+                        $filename = sprintf(
+                            'slip-gaji-%s-%d-%02d.pdf',
+                            $record->employee->nip,
+                            $record->year,
+                            $record->month,
+                        );
+
+                        return response()->streamDownload(
+                            function () use ($pdf): void {
+                                echo $pdf->output();
+                            },
+                            $filename,
+                            ['Content-Type' => 'application/pdf'],
+                        );
+                    }),
                 EditAction::make()
                     ->visible(fn (Payroll $record): bool => $record->status !== 'locked'),
                 Action::make('lockPayroll')
