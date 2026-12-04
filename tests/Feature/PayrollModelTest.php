@@ -4,6 +4,7 @@ use App\Models\AttendanceLog;
 use App\Models\Employee;
 use App\Models\Payroll;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -33,4 +34,212 @@ it('seeds five dummy employees with fingerprint ids FP001 through FP005', functi
     expect(Employee::count())->toBe(5)
         ->and(Employee::orderBy('fingerprint_id')->pluck('fingerprint_id')->all())
         ->toBe(['FP001', 'FP002', 'FP003', 'FP004', 'FP005']);
+});
+
+it('enforces database check constraints on payroll attendance bounds', function (): void {
+    $employee = Employee::factory()->create();
+
+    expect(fn () => Payroll::factory()->for($employee)->create([
+        'month' => 2,
+        'year' => 2026,
+        'work_days' => 26,
+        'late_days' => 0,
+        'leave_days' => 3,
+    ]))->toThrow(QueryException::class);
+
+    expect(fn () => Payroll::factory()->for($employee)->create([
+        'month' => 2,
+        'year' => 2026,
+        'work_days' => 10,
+        'late_days' => 11,
+        'leave_days' => 0,
+    ]))->toThrow(QueryException::class);
+
+    $leapPayroll = Payroll::factory()->for($employee)->create([
+        'month' => 2,
+        'year' => 2024,
+        'work_days' => 29,
+        'late_days' => 1,
+        'leave_days' => 0,
+    ]);
+
+    expect($leapPayroll->exists)->toBeTrue();
+});
+
+it('syncs draft payroll when attendance logs are created, updated, moved across months, or deleted', function (): void {
+    $employee = Employee::factory()->create([
+        'basic_salary' => 2800000,
+        'fixed_allowance' => 500000,
+    ]);
+
+    $marchPayroll = Payroll::factory()->for($employee)->create([
+        'month' => 3,
+        'year' => 2026,
+        'work_days' => 0,
+        'late_days' => 0,
+        'leave_days' => 0,
+        'absent_days' => 28,
+        'net_salary' => 500000,
+        'status' => 'draft',
+    ]);
+
+    $aprilPayroll = Payroll::factory()->for($employee)->create([
+        'month' => 4,
+        'year' => 2026,
+        'work_days' => 0,
+        'late_days' => 0,
+        'leave_days' => 0,
+        'absent_days' => 28,
+        'net_salary' => 500000,
+        'status' => 'draft',
+    ]);
+
+    $log = AttendanceLog::factory()->for($employee)->create([
+        'scanned_at' => '2026-03-10 08:30:00',
+        'status' => 'late',
+    ]);
+
+    $marchPayroll->refresh();
+    expect($marchPayroll->work_days)->toBe(1)
+        ->and($marchPayroll->late_days)->toBe(1)
+        ->and($marchPayroll->absent_days)->toBe(27)
+        ->and((float) $marchPayroll->net_salary)->toBe(500000.0);
+
+    $log->update([
+        'scanned_at' => '2026-03-10 08:00:00',
+        'status' => 'on_time',
+    ]);
+
+    $marchPayroll->refresh();
+    expect($marchPayroll->work_days)->toBe(1)
+        ->and($marchPayroll->late_days)->toBe(0)
+        ->and($marchPayroll->absent_days)->toBe(27)
+        ->and((float) $marchPayroll->net_salary)->toBe(600000.0);
+
+    $log->update([
+        'scanned_at' => '2026-04-10 08:00:00',
+        'check_out_at' => '2026-04-10 17:00:00',
+    ]);
+
+    $marchPayroll->refresh();
+    $aprilPayroll->refresh();
+    expect($marchPayroll->work_days)->toBe(0)
+        ->and($marchPayroll->absent_days)->toBe(28)
+        ->and((float) $marchPayroll->net_salary)->toBe(500000.0)
+        ->and($aprilPayroll->work_days)->toBe(1)
+        ->and($aprilPayroll->absent_days)->toBe(27)
+        ->and((float) $aprilPayroll->net_salary)->toBe(600000.0);
+
+    $log->delete();
+
+    $aprilPayroll->refresh();
+    expect($aprilPayroll->work_days)->toBe(0)
+        ->and($aprilPayroll->absent_days)->toBe(28)
+        ->and((float) $aprilPayroll->net_salary)->toBe(500000.0);
+});
+
+it('does not modify locked payroll when attendance logs change', function (): void {
+    $employee = Employee::factory()->create([
+        'basic_salary' => 2800000,
+        'fixed_allowance' => 500000,
+    ]);
+
+    $lockedPayroll = Payroll::factory()->for($employee)->create([
+        'month' => 3,
+        'year' => 2026,
+        'work_days' => 28,
+        'late_days' => 0,
+        'leave_days' => 0,
+        'absent_days' => 0,
+        'net_salary' => 3300000,
+        'status' => 'locked',
+    ]);
+
+    AttendanceLog::factory()->for($employee)->create([
+        'scanned_at' => '2026-03-10 08:30:00',
+        'status' => 'late',
+    ]);
+
+    $lockedPayroll->refresh();
+    expect($lockedPayroll->work_days)->toBe(28)
+        ->and((float) $lockedPayroll->net_salary)->toBe(3300000.0);
+
+    expect($lockedPayroll->update(['work_days' => 10]))->toBeFalse()
+        ->and($lockedPayroll->delete())->toBeFalse()
+        ->and($lockedPayroll->fresh()->work_days)->toBe(28);
+});
+
+it('enforces unique attendance per employee per date and honors manual on_time override', function (): void {
+    $employee = Employee::factory()->create([
+        'basic_salary' => 2800000,
+        'fixed_allowance' => 500000,
+    ]);
+
+    $payroll = Payroll::factory()->for($employee)->create([
+        'month' => 3,
+        'year' => 2026,
+        'work_days' => 0,
+        'late_days' => 0,
+        'leave_days' => 0,
+        'absent_days' => 28,
+        'net_salary' => 500000,
+        'status' => 'draft',
+    ]);
+
+    $log = AttendanceLog::factory()->for($employee)->create([
+        'scanned_at' => '2026-03-10 08:30:00',
+        'status' => 'late',
+    ]);
+
+    expect(fn () => AttendanceLog::factory()->for($employee)->create([
+        'scanned_at' => '2026-03-10 17:00:00',
+        'status' => 'late',
+    ]))->toThrow(QueryException::class);
+
+    $log->update(['status' => 'on_time']);
+
+    $payroll->refresh();
+    expect($payroll->work_days)->toBe(1)
+        ->and($payroll->late_days)->toBe(0)
+        ->and((float) $payroll->late_deduction)->toBe(0.0)
+        ->and((float) $payroll->net_salary)->toBe(600000.0);
+});
+
+it('marks missed check-out, early check-out, and no-tap employees as alpa via artisan command', function (): void {
+    $completeEmployee = Employee::factory()->create();
+    $missedOutEmployee = Employee::factory()->create();
+    $earlyOutEmployee = Employee::factory()->create();
+    $noTapEmployee = Employee::factory()->create();
+
+    $completeLog = AttendanceLog::factory()->for($completeEmployee)->create([
+        'scanned_at' => '2026-03-10 08:00:00',
+        'check_out_at' => '2026-03-10 16:30:00',
+        'status' => 'on_time',
+    ]);
+
+    $missedOutLog = AttendanceLog::factory()->for($missedOutEmployee)->create([
+        'scanned_at' => '2026-03-10 08:00:00',
+        'check_out_at' => null,
+        'status' => 'on_time',
+    ]);
+
+    $earlyOutLog = AttendanceLog::factory()->for($earlyOutEmployee)->create([
+        'scanned_at' => '2026-03-10 08:00:00',
+        'check_out_at' => '2026-03-10 13:00:00',
+        'status' => 'on_time',
+    ]);
+
+    $this->artisan('attendance:mark-incomplete-absent', ['--date' => '2026-03-10'])
+        ->assertSuccessful();
+
+    expect($completeLog->fresh()->status)->toBe('on_time')
+        ->and($missedOutLog->fresh()->status)->toBe('alpa')
+        ->and($earlyOutLog->fresh()->status)->toBe('alpa');
+
+    $this->assertDatabaseHas('attendance_logs', [
+        'employee_id' => $noTapEmployee->id,
+        'scanned_date' => '2026-03-10',
+        'status' => 'alpa',
+        'remarks' => 'Tidak absen di hari ini',
+    ]);
 });

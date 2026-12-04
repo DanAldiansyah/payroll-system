@@ -31,6 +31,17 @@ class Payroll extends Model
     /** @use HasFactory<PayrollFactory> */
     use HasFactory;
 
+    protected static function booted(): void
+    {
+        static::updating(function (self $payroll): bool {
+            return $payroll->getOriginal('status') !== 'locked';
+        });
+
+        static::deleting(function (self $payroll): bool {
+            return $payroll->getOriginal('status') !== 'locked';
+        });
+    }
+
     /**
      * @return array<string, string>
      */

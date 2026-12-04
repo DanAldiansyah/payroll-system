@@ -60,3 +60,53 @@ it('validates fingerprint_id and timestamp format', function (): void {
     ])->assertUnprocessable()
         ->assertJsonValidationErrors(['fingerprint_id', 'timestamp']);
 });
+
+it('marks early check-out before 16:30 WIB as alpa and allows valid check-out from 16:30 WIB', function (): void {
+    $earlyEmployee = Employee::factory()->create(['fingerprint_id' => 'FP003']);
+    $normalEmployee = Employee::factory()->create(['fingerprint_id' => 'FP004']);
+
+    $this->postJson('/api/v1/attendance/push', [
+        'fingerprint_id' => 'FP003',
+        'timestamp' => '2026-03-10 08:05:00',
+    ])->assertOk()
+        ->assertJsonPath('data.type', 'check_in')
+        ->assertJsonPath('data.attendance_log.status', 'on_time')
+        ->assertJsonPath('data.attendance_log.check_out_at', null);
+
+    $this->postJson('/api/v1/attendance/push', [
+        'fingerprint_id' => 'FP003',
+        'timestamp' => '2026-03-10 13:00:00',
+    ])->assertOk()
+        ->assertJsonPath('data.type', 'early_check_out')
+        ->assertJsonPath('data.attendance_log.status', 'alpa')
+        ->assertJsonPath('data.attendance_log.check_out_at', '2026-03-10 13:00:00');
+
+    $this->postJson('/api/v1/attendance/push', [
+        'fingerprint_id' => 'FP004',
+        'timestamp' => '2026-03-10 08:05:00',
+    ])->assertOk();
+
+    $this->postJson('/api/v1/attendance/push', [
+        'fingerprint_id' => 'FP004',
+        'timestamp' => '2026-03-10 16:30:00',
+    ])->assertOk()
+        ->assertJsonPath('data.type', 'check_out')
+        ->assertJsonPath('data.attendance_log.status', 'on_time')
+        ->assertJsonPath('data.attendance_log.check_out_at', '2026-03-10 16:30:00');
+
+    $this->postJson('/api/v1/attendance/push', [
+        'fingerprint_id' => 'FP004',
+        'timestamp' => '2026-03-10 17:00:00',
+    ])->assertStatus(409)
+        ->assertJsonPath('message', 'Employee has already completed check-in and check-out for this date.');
+
+    $this->postJson('/api/v1/attendance/push', [
+        'fingerprint_id' => 'FP004',
+        'timestamp' => '2026-03-11 08:15:01',
+    ])->assertOk()
+        ->assertJsonPath('data.type', 'check_in')
+        ->assertJsonPath('data.attendance_log.status', 'late');
+
+    expect($earlyEmployee->attendanceLogs()->count())->toBe(1)
+        ->and($normalEmployee->attendanceLogs()->count())->toBe(2);
+});

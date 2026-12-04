@@ -1,7 +1,10 @@
 <?php
 
+use App\Filament\Resources\AttendanceLogs\Pages\CreateAttendanceLog;
 use App\Filament\Resources\AttendanceLogs\Pages\ListAttendanceLogs;
 use App\Filament\Resources\Employees\Pages\ListEmployees;
+use App\Filament\Resources\Payrolls\Pages\CreatePayroll;
+use App\Filament\Resources\Payrolls\Pages\EditPayroll;
 use App\Filament\Resources\Payrolls\Pages\ListPayrolls;
 use App\Filament\Resources\Payrolls\PayrollResource;
 use App\Models\AttendanceLog;
@@ -29,15 +32,22 @@ it('simulates fingerprint tap via AttendanceApiController from filament action',
     $employee = Employee::factory()->create(['fingerprint_id' => 'FP001']);
 
     Livewire::test(ListAttendanceLogs::class)
+        ->assertTableColumnExists('check_out_at')
         ->callAction('simulateFingerprintTap', data: [
             'employee_id' => $employee->id,
             'scanned_at' => '2026-03-10 08:25:00',
+        ])
+        ->assertHasNoActionErrors()
+        ->callAction('simulateFingerprintTap', data: [
+            'employee_id' => $employee->id,
+            'scanned_at' => '2026-03-10 16:45:00',
         ])
         ->assertHasNoActionErrors();
 
     $this->assertDatabaseHas('attendance_logs', [
         'employee_id' => $employee->id,
         'scanned_at' => '2026-03-10 08:25:00',
+        'check_out_at' => '2026-03-10 16:45:00',
         'status' => 'late',
     ]);
 });
@@ -75,8 +85,10 @@ it('bulk calculates payrolls for all employees and skips locked records', functi
         'employee_id' => $draftEmployee->id,
         'month' => 3,
         'year' => 2026,
+        'work_days' => 1,
         'late_days' => 1,
-        'net_salary' => 3200000,
+        'absent_days' => 27,
+        'net_salary' => 500000,
         'status' => 'draft',
     ]);
 
@@ -139,4 +151,174 @@ it('exports payroll summary to csv for bank transfer', function (): void {
             content: "\xEF\xBB\xBF\"Nama Karyawan\",NIP,\"Total Gaji Bersih\"\n\"Siti Aminah\",ST-0002,6600000.00\n",
             contentType: 'text/csv; charset=UTF-8',
         );
+});
+
+it('recalculates deductions and net salary when editing payroll and renders matching payslip totals', function (): void {
+    $employee = Employee::factory()->create([
+        'basic_salary' => 4900000,
+        'fixed_allowance' => 850000,
+    ]);
+    $payroll = Payroll::factory()->for($employee)->create([
+        'month' => 12,
+        'year' => 2026,
+        'work_days' => 28,
+        'late_days' => 0,
+        'leave_days' => 0,
+        'absent_days' => 0,
+        'daily_rate' => 175000,
+        'basic_salary' => 4900000,
+        'fixed_allowance' => 850000,
+        'overtime_pay' => 0,
+        'late_deduction' => 0,
+        'absent_deduction' => 0,
+        'net_salary' => 5750000,
+        'status' => 'draft',
+    ]);
+
+    Livewire::test(EditPayroll::class, ['record' => $payroll->getRouteKey()])
+        ->fillForm([
+            'work_days' => 27,
+            'late_days' => 1,
+            'leave_days' => 0,
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $payroll->refresh();
+
+    expect($payroll->absent_days)->toBe(1)
+        ->and((float) $payroll->late_deduction)->toBe(175000.0)
+        ->and((float) $payroll->absent_deduction)->toBe(175000.0)
+        ->and((float) $payroll->net_salary)->toBe(5400000.0);
+
+    $html = view('pdf.payslip', ['payroll' => $payroll->load('employee')])->render();
+
+    expect($html)
+        ->toContain('Rp 5.750.000,00')
+        ->toContain('Rp 350.000,00')
+        ->toContain('Rp 5.400.000,00');
+});
+
+it('displays leave and absent columns and caps work days to days in the selected month', function (): void {
+    $payroll = Payroll::factory()->create([
+        'month' => 2,
+        'year' => 2026,
+        'work_days' => 25,
+        'leave_days' => 1,
+        'absent_days' => 2,
+        'status' => 'draft',
+    ]);
+
+    Livewire::test(ListPayrolls::class)
+        ->assertTableColumnExists('leave_days')
+        ->assertTableColumnExists('absent_days')
+        ->assertCanSeeTableRecords([$payroll]);
+
+    Livewire::test(EditPayroll::class, ['record' => $payroll->getRouteKey()])
+        ->fillForm([
+            'month' => 2,
+            'year' => 2026,
+            'work_days' => 29,
+        ])
+        ->call('save')
+        ->assertHasFormErrors(['work_days' => 'max']);
+
+    Livewire::test(EditPayroll::class, ['record' => $payroll->getRouteKey()])
+        ->fillForm([
+            'month' => 2,
+            'year' => 2026,
+            'work_days' => 26,
+            'late_days' => 27,
+            'leave_days' => 3,
+        ])
+        ->call('save')
+        ->assertHasFormErrors([
+            'late_days' => 'max',
+            'leave_days' => 'max',
+        ]);
+});
+
+it('prevents duplicate daily attendance and duplicate payroll period in filament forms', function (): void {
+    $employee = Employee::factory()->create();
+
+    AttendanceLog::factory()->for($employee)->create([
+        'scanned_at' => '2026-03-10 08:00:00',
+        'status' => 'on_time',
+    ]);
+
+    Livewire::test(CreateAttendanceLog::class)
+        ->fillForm([
+            'employee_id' => $employee->id,
+            'scanned_at' => '2026-03-10 16:00:00',
+            'status' => 'late',
+        ])
+        ->call('create')
+        ->assertHasFormErrors(['scanned_at']);
+
+    Payroll::factory()->for($employee)->create([
+        'month' => 3,
+        'year' => 2026,
+        'status' => 'draft',
+    ]);
+
+    Livewire::test(CreatePayroll::class)
+        ->fillForm([
+            'employee_id' => $employee->id,
+            'month' => 3,
+            'year' => 2026,
+            'work_days' => 20,
+            'late_days' => 0,
+            'leave_days' => 0,
+            'basic_salary' => 2800000,
+            'fixed_allowance' => 500000,
+            'status' => 'draft',
+        ])
+        ->call('create')
+        ->assertHasFormErrors(['month']);
+});
+
+it('protects locked payrolls and syncs draft payrolls during bulk delete actions', function (): void {
+    $employee = Employee::factory()->create([
+        'basic_salary' => 2800000,
+        'fixed_allowance' => 500000,
+    ]);
+
+    $draftPayroll = Payroll::factory()->for($employee)->create([
+        'month' => 3,
+        'year' => 2026,
+        'work_days' => 1,
+        'late_days' => 0,
+        'leave_days' => 0,
+        'absent_days' => 27,
+        'net_salary' => 600000,
+        'status' => 'draft',
+    ]);
+
+    $lockedPayroll = Payroll::factory()->for($employee)->create([
+        'month' => 4,
+        'year' => 2026,
+        'status' => 'locked',
+    ]);
+
+    $log = AttendanceLog::factory()->for($employee)->create([
+        'scanned_at' => '2026-03-10 08:00:00',
+        'status' => 'on_time',
+    ]);
+
+    Livewire::test(ListAttendanceLogs::class)
+        ->selectTableRecords([$log->getKey()])
+        ->callAction(TestAction::make('delete')->table()->bulk())
+        ->assertHasNoActionErrors();
+
+    $draftPayroll->refresh();
+    expect($draftPayroll->work_days)->toBe(0)
+        ->and($draftPayroll->absent_days)->toBe(28)
+        ->and((float) $draftPayroll->net_salary)->toBe(500000.0);
+
+    Livewire::test(ListPayrolls::class)
+        ->selectTableRecords([$draftPayroll->getKey(), $lockedPayroll->getKey()])
+        ->callAction(TestAction::make('delete')->table()->bulk());
+
+    expect(Payroll::find($draftPayroll->id))->toBeNull()
+        ->and(Payroll::find($lockedPayroll->id))->not->toBeNull();
 });

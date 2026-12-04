@@ -39,6 +39,14 @@ class PayrollsTable
                     ->label('Lembur')
                     ->numeric()
                     ->sortable(),
+                TextColumn::make('leave_days')
+                    ->label('Cuti')
+                    ->numeric()
+                    ->sortable(),
+                TextColumn::make('absent_days')
+                    ->label('Alpa')
+                    ->numeric()
+                    ->sortable(),
                 TextColumn::make('net_salary')
                     ->label('Gaji Bersih')
                     ->money('IDR')
@@ -100,7 +108,8 @@ class PayrollsTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->fetchSelectedRecords(),
                 ]),
             ]);
     }

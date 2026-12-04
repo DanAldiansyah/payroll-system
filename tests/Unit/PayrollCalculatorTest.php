@@ -117,3 +117,60 @@ it('deducts for 2 absent days and does not deduct for 1 official leave day', fun
         'net_salary' => 3100000.0,
     ]);
 });
+
+it('counts 28 absent days and deducts full basic salary when employee has 0 work days and 0 leave days', function (): void {
+    $employee = Employee::factory()->create([
+        'basic_salary' => 3000000,
+        'fixed_allowance' => 500000,
+    ]);
+
+    $result = (new PayrollCalculatorService)->calculateForEmployee($employee, 3, 2026);
+
+    expect($result)->toMatchArray([
+        'work_days' => 0,
+        'late_days' => 0,
+        'overtime_days' => 0,
+        'leave_days' => 0,
+        'absent_days' => 28,
+        'basic_salary' => 3000000.0,
+        'fixed_allowance' => 500000.0,
+        'overtime_pay' => 0.0,
+        'late_deduction' => 0.0,
+        'absent_deduction' => 3000000.0,
+        'net_salary' => 500000.0,
+    ]);
+});
+
+it('treats missing check-out and check-out before 16:30 WIB as absent days', function (): void {
+    $employee = Employee::factory()->create([
+        'basic_salary' => 2800000,
+        'fixed_allowance' => 500000,
+    ]);
+
+    AttendanceLog::factory()->for($employee)->create([
+        'scanned_at' => CarbonImmutable::create(2026, 3, 1, 8, 0, 0),
+        'check_out_at' => null,
+        'status' => 'on_time',
+    ]);
+
+    AttendanceLog::factory()->for($employee)->create([
+        'scanned_at' => CarbonImmutable::create(2026, 3, 2, 8, 0, 0),
+        'check_out_at' => CarbonImmutable::create(2026, 3, 2, 14, 0, 0),
+        'status' => 'on_time',
+    ]);
+
+    AttendanceLog::factory()->for($employee)->create([
+        'scanned_at' => CarbonImmutable::create(2026, 3, 3, 8, 0, 0),
+        'check_out_at' => CarbonImmutable::create(2026, 3, 3, 16, 30, 0),
+        'status' => 'on_time',
+    ]);
+
+    $result = (new PayrollCalculatorService)->calculateForEmployee($employee, 3, 2026);
+
+    expect($result)->toMatchArray([
+        'work_days' => 1,
+        'absent_days' => 27,
+        'absent_deduction' => 2700000.0,
+        'net_salary' => 600000.0,
+    ]);
+});

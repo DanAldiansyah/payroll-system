@@ -100,8 +100,15 @@
             9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
         ];
         $periodLabel = ($months[$payroll->month] ?? $payroll->month) . ' ' . $payroll->year;
-        $totalEarnings = (float) $payroll->basic_salary + (float) $payroll->fixed_allowance + (float) $payroll->overtime_pay;
-        $totalDeductions = (float) $payroll->late_deduction + (float) $payroll->absent_deduction;
+        $basicSalary = round((float) $payroll->basic_salary, 2);
+        $fixedAllowance = round((float) $payroll->fixed_allowance, 2);
+        $overtimePay = round((float) $payroll->overtime_pay, 2);
+        $lateDeduction = round((float) $payroll->late_deduction, 2);
+        $absentDeduction = round((float) $payroll->absent_deduction, 2);
+        $totalEarnings = round($basicSalary + $fixedAllowance + $overtimePay, 2);
+        $totalDeductions = round($lateDeduction + $absentDeduction, 2);
+        $takeHomePay = round($totalEarnings - $totalDeductions, 2);
+        $formatIdr = static fn (float $amount): string => 'Rp ' . number_format($amount, 2, ',', '.');
     @endphp
 
     <div class="header">
@@ -127,6 +134,12 @@
         <tr>
             <td class="info-label">Divisi</td>
             <td class="info-value">: {{ $payroll->employee->division }}</td>
+            <td class="info-label">Cuti / Alpa</td>
+            <td class="info-value">: {{ $payroll->leave_days }} cuti / {{ $payroll->absent_days }} alpa</td>
+        </tr>
+        <tr>
+            <td class="info-label">Daily Rate</td>
+            <td class="info-value">: {{ $formatIdr((float) $payroll->daily_rate) }}</td>
             <td class="info-label">Status Slip</td>
             <td class="info-value">: {{ strtoupper($payroll->status) }}</td>
         </tr>
@@ -136,19 +149,19 @@
     <table class="detail-table">
         <tr>
             <td>Gaji Pokok</td>
-            <td class="amount">Rp {{ number_format((float) $payroll->basic_salary, 0, ',', '.') }}</td>
+            <td class="amount">{{ $formatIdr($basicSalary) }}</td>
         </tr>
         <tr>
             <td>Tunjangan Tetap</td>
-            <td class="amount">Rp {{ number_format((float) $payroll->fixed_allowance, 0, ',', '.') }}</td>
+            <td class="amount">{{ $formatIdr($fixedAllowance) }}</td>
         </tr>
         <tr>
             <td>Upah Lembur ({{ $payroll->overtime_days }} hari)</td>
-            <td class="amount">Rp {{ number_format((float) $payroll->overtime_pay, 0, ',', '.') }}</td>
+            <td class="amount">{{ $formatIdr($overtimePay) }}</td>
         </tr>
         <tr class="subtotal">
             <td>Total Penerimaan</td>
-            <td class="amount">Rp {{ number_format($totalEarnings, 0, ',', '.') }}</td>
+            <td class="amount">{{ $formatIdr($totalEarnings) }}</td>
         </tr>
     </table>
 
@@ -156,22 +169,22 @@
     <table class="detail-table">
         <tr>
             <td>Denda Terlambat ({{ $payroll->late_days }} hari)</td>
-            <td class="amount">Rp {{ number_format((float) $payroll->late_deduction, 0, ',', '.') }}</td>
+            <td class="amount">{{ $formatIdr($lateDeduction) }}</td>
         </tr>
         <tr>
             <td>Potongan Alpa ({{ $payroll->absent_days }} hari)</td>
-            <td class="amount">Rp {{ number_format((float) $payroll->absent_deduction, 0, ',', '.') }}</td>
+            <td class="amount">{{ $formatIdr($absentDeduction) }}</td>
         </tr>
         <tr class="subtotal">
             <td>Total Potongan</td>
-            <td class="amount">Rp {{ number_format($totalDeductions, 0, ',', '.') }}</td>
+            <td class="amount">{{ $formatIdr($totalDeductions) }}</td>
         </tr>
     </table>
 
     <table class="take-home">
         <tr>
             <td>TOTAL TAKE HOME PAY</td>
-            <td class="amount">Rp {{ number_format((float) $payroll->net_salary, 0, ',', '.') }}</td>
+            <td class="amount">{{ $formatIdr($takeHomePay) }}</td>
         </tr>
     </table>
 

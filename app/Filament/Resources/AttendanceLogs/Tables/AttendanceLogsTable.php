@@ -19,8 +19,13 @@ class AttendanceLogsTable
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('scanned_at')
-                    ->label('Scanned At')
+                    ->label('Jam Masuk')
                     ->dateTime('d M Y H:i:s')
+                    ->sortable(),
+                TextColumn::make('check_out_at')
+                    ->label('Jam Pulang')
+                    ->dateTime('d M Y H:i:s')
+                    ->placeholder('Belum Pulang')
                     ->sortable(),
                 TextColumn::make('status')
                     ->label('Status')
@@ -34,8 +39,7 @@ class AttendanceLogsTable
                     }),
                 TextColumn::make('remarks')
                     ->label('Keterangan')
-                    ->limit(40)
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->limit(40),
             ])
             ->defaultSort('scanned_at', 'desc')
             ->filters([
@@ -46,7 +50,8 @@ class AttendanceLogsTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->fetchSelectedRecords(),
                 ]),
             ]);
     }

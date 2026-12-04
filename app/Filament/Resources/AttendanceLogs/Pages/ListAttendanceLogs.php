@@ -69,11 +69,26 @@ class ListAttendanceLogs extends ListRecords
                         return;
                     }
 
+                    $type = $payload['data']['type'] ?? 'check_in';
                     $status = $payload['data']['attendance_log']['status'] ?? '-';
 
+                    if ($type === 'early_check_out') {
+                        Notification::make()
+                            ->title('Pulang sebelum jam pulang (Alpa)')
+                            ->body("{$employee->name} tap pulang pukul {$payload['data']['attendance_log']['check_out_at']} (< 16:30 WIB). Status diubah menjadi alpa.")
+                            ->warning()
+                            ->send();
+
+                        return;
+                    }
+
                     Notification::make()
-                        ->title('Tap fingerprint tercatat')
-                        ->body("{$employee->name} tercatat dengan status: {$status}.")
+                        ->title($type === 'check_out' ? 'Tap pulang tercatat' : 'Tap masuk tercatat')
+                        ->body(
+                            $type === 'check_out'
+                                ? "{$employee->name} tercatat pulang pukul {$payload['data']['attendance_log']['check_out_at']}."
+                                : "{$employee->name} tercatat masuk dengan status: {$status}."
+                        )
                         ->success()
                         ->send();
                 }),

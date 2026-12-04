@@ -6,6 +6,7 @@ use App\Filament\Resources\Payrolls\PayrollResource;
 use App\Models\Employee;
 use App\Models\Payroll;
 use App\Services\PayrollCalculatorService;
+use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\Select;
@@ -56,6 +57,8 @@ class ListPayrolls extends ListRecords
                         ->required(),
                 ])
                 ->action(function (array $data, PayrollCalculatorService $calculator): void {
+                    $calculator->markIncompleteLogsAsAbsent(CarbonImmutable::now('Asia/Jakarta')->subDay());
+
                     $month = (int) $data['month'];
                     $year = (int) $data['year'];
                     $processed = 0;
