@@ -243,3 +243,58 @@ it('marks missed check-out, early check-out, and no-tap employees as alpa via ar
         'remarks' => 'Tidak absen di hari ini',
     ]);
 });
+
+it('syncs draft payrolls when employee salary or allowance changes without modifying locked payrolls', function (): void {
+    $employee = Employee::factory()->create([
+        'basic_salary' => 2800000,
+        'fixed_allowance' => 500000,
+    ]);
+
+    $draftPayroll = Payroll::factory()->for($employee)->create([
+        'month' => 3,
+        'year' => 2026,
+        'work_days' => 27,
+        'late_days' => 1,
+        'leave_days' => 0,
+        'absent_days' => 1,
+        'daily_rate' => 100000,
+        'basic_salary' => 2800000,
+        'fixed_allowance' => 500000,
+        'overtime_pay' => 0,
+        'late_deduction' => 100000,
+        'absent_deduction' => 100000,
+        'net_salary' => 3100000,
+        'status' => 'draft',
+    ]);
+
+    $lockedPayroll = Payroll::factory()->for($employee)->create([
+        'month' => 2,
+        'year' => 2026,
+        'work_days' => 28,
+        'late_days' => 0,
+        'leave_days' => 0,
+        'absent_days' => 0,
+        'daily_rate' => 100000,
+        'basic_salary' => 2800000,
+        'fixed_allowance' => 500000,
+        'net_salary' => 3300000,
+        'status' => 'locked',
+    ]);
+
+    $employee->update([
+        'basic_salary' => 5600000,
+        'fixed_allowance' => 1000000,
+    ]);
+
+    $draftPayroll->refresh();
+    $lockedPayroll->refresh();
+
+    expect((float) $draftPayroll->daily_rate)->toBe(200000.0)
+        ->and((float) $draftPayroll->basic_salary)->toBe(5600000.0)
+        ->and((float) $draftPayroll->fixed_allowance)->toBe(1000000.0)
+        ->and((float) $draftPayroll->late_deduction)->toBe(200000.0)
+        ->and((float) $draftPayroll->absent_deduction)->toBe(200000.0)
+        ->and((float) $draftPayroll->net_salary)->toBe(6200000.0)
+        ->and((float) $lockedPayroll->basic_salary)->toBe(2800000.0)
+        ->and((float) $lockedPayroll->net_salary)->toBe(3300000.0);
+});

@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Payrolls\Tables;
 use App\Models\Payroll;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -12,6 +13,7 @@ use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Collection;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PayrollsTable
@@ -108,6 +110,35 @@ class PayrollsTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    BulkAction::make('lockSelectedPayrolls')
+                        ->label('Lock Payroll Terpilih')
+                        ->icon(Heroicon::OutlinedLockClosed)
+                        ->color('success')
+                        ->requiresConfirmation()
+                        ->modalHeading('Kunci Data Payroll Terpilih')
+                        ->modalDescription('Semua data payroll berstatus draft yang dipilih akan dikunci dan tidak dapat diubah lagi. Lanjutkan?')
+                        ->deselectRecordsAfterCompletion()
+                        ->action(function (Collection $records): void {
+                            $locked = 0;
+                            $skipped = 0;
+
+                            foreach ($records as $record) {
+                                if (! $record instanceof Payroll || $record->status === 'locked') {
+                                    $skipped++;
+
+                                    continue;
+                                }
+
+                                $record->update(['status' => 'locked']);
+                                $locked++;
+                            }
+
+                            Notification::make()
+                                ->title('Kunci payroll massal selesai')
+                                ->body("{$locked} payroll dikunci, {$skipped} sudah terkunci dilewati.")
+                                ->success()
+                                ->send();
+                        }),
                     DeleteBulkAction::make()
                         ->fetchSelectedRecords(),
                 ]),

@@ -167,6 +167,26 @@ class PayrollCalculatorService
     }
 
     /**
+     * Recalculate all draft payrolls for an employee after salary or allowance changes.
+     */
+    public function syncDraftsForSalaryChange(Employee $employee): void
+    {
+        $draftPayrolls = $employee->payrolls()
+            ->where('status', 'draft')
+            ->get();
+
+        foreach ($draftPayrolls as $payroll) {
+            $payroll->update($this->calculateBreakdown(
+                basicSalary: (float) $employee->basic_salary,
+                fixedAllowance: (float) $employee->fixed_allowance,
+                workDays: (int) $payroll->work_days,
+                lateDays: (int) $payroll->late_days,
+                leaveDays: (int) $payroll->leave_days,
+            ));
+        }
+    }
+
+    /**
      * Mark early check-outs (< 16:30 WIB), missed check-outs, and optionally no-tap employees as alpa.
      */
     public function markIncompleteLogsAsAbsent(CarbonImmutable $upToDate, bool $createMissingForDate = false): int

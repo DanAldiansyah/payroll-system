@@ -365,3 +365,33 @@ it('automatically sets status to alpa when check_out_at before 16:30 WIB is save
         ->and($payroll->absent_days)->toBe(28)
         ->and((float) $payroll->net_salary)->toBe(500000.0);
 });
+
+it('bulk locks selected draft payrolls and skips already locked records', function (): void {
+    $draftA = Payroll::factory()->create(['status' => 'draft']);
+    $draftB = Payroll::factory()->create(['status' => 'draft']);
+    $alreadyLocked = Payroll::factory()->create(['status' => 'locked']);
+
+    Livewire::test(ListPayrolls::class)
+        ->selectTableRecords([$draftA->getKey(), $draftB->getKey(), $alreadyLocked->getKey()])
+        ->callAction(TestAction::make('lockSelectedPayrolls')->table()->bulk())
+        ->assertHasNoActionErrors();
+
+    expect($draftA->fresh()->status)->toBe('locked')
+        ->and($draftB->fresh()->status)->toBe('locked')
+        ->and($alreadyLocked->fresh()->status)->toBe('locked');
+});
+
+it('bulk locks all draft payrolls for a chosen month and year from header action', function (): void {
+    $marchDraft = Payroll::factory()->create(['month' => 3, 'year' => 2026, 'status' => 'draft']);
+    $aprilDraft = Payroll::factory()->create(['month' => 4, 'year' => 2026, 'status' => 'draft']);
+
+    Livewire::test(ListPayrolls::class)
+        ->callAction('bulkLockPayroll', data: [
+            'month' => 3,
+            'year' => 2026,
+        ])
+        ->assertHasNoActionErrors();
+
+    expect($marchDraft->fresh()->status)->toBe('locked')
+        ->and($aprilDraft->fresh()->status)->toBe('draft');
+});

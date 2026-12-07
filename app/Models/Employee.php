@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\PayrollCalculatorService;
 use Database\Factories\EmployeeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -21,6 +22,17 @@ class Employee extends Model
 {
     /** @use HasFactory<EmployeeFactory> */
     use HasFactory;
+
+    protected static function booted(): void
+    {
+        static::updated(function (self $employee): void {
+            if (! $employee->wasChanged(['basic_salary', 'fixed_allowance'])) {
+                return;
+            }
+
+            app(PayrollCalculatorService::class)->syncDraftsForSalaryChange($employee);
+        });
+    }
 
     /**
      * @return array<string, string>

@@ -102,6 +102,63 @@ class ListPayrolls extends ListRecords
                         ->success()
                         ->send();
                 }),
+            Action::make('bulkLockPayroll')
+                ->label('Lock Payroll Massal')
+                ->icon(Heroicon::OutlinedLockClosed)
+                ->color('success')
+                ->requiresConfirmation()
+                ->modalHeading('Kunci Semua Payroll Periode')
+                ->modalDescription('Semua payroll berstatus draft pada bulan dan tahun terpilih akan dikunci permanen.')
+                ->modalSubmitActionLabel('Kunci Sekarang')
+                ->schema([
+                    Select::make('month')
+                        ->label('Bulan')
+                        ->options([
+                            1 => 'Januari',
+                            2 => 'Februari',
+                            3 => 'Maret',
+                            4 => 'April',
+                            5 => 'Mei',
+                            6 => 'Juni',
+                            7 => 'Juli',
+                            8 => 'Agustus',
+                            9 => 'September',
+                            10 => 'Oktober',
+                            11 => 'November',
+                            12 => 'Desember',
+                        ])
+                        ->default((int) now()->format('n'))
+                        ->required(),
+                    TextInput::make('year')
+                        ->label('Tahun')
+                        ->numeric()
+                        ->minValue(2020)
+                        ->maxValue(2100)
+                        ->default((int) now()->format('Y'))
+                        ->required(),
+                ])
+                ->action(function (array $data): void {
+                    $month = (int) $data['month'];
+                    $year = (int) $data['year'];
+                    $locked = 0;
+
+                    $drafts = Payroll::query()
+                        ->where('month', $month)
+                        ->where('year', $year)
+                        ->where('status', 'draft')
+                        ->get();
+
+                    foreach ($drafts as $payroll) {
+                        $payroll->update(['status' => 'locked']);
+                        $locked++;
+                    }
+
+                    Notification::make()
+                        ->title('Lock payroll massal selesai')
+                        ->body("{$locked} data payroll periode ".sprintf('%02d/%d', $month, $year).' berhasil dikunci.')
+                        ->success()
+                        ->send();
+                }),
             Action::make('exportCsv')
                 ->label('Ekspor CSV')
                 ->icon(Heroicon::OutlinedArrowDownTray)
