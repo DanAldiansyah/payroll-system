@@ -14,12 +14,35 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use UnitEnum;
 
 class PayrollResource extends Resource
 {
     protected static ?string $model = Payroll::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBanknotes;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Keuangan & Slip Gaji';
+
+    protected static ?string $navigationLabel = 'Penggajian';
+
+    protected static ?string $modelLabel = 'Penggajian';
+
+    protected static ?string $pluralModelLabel = 'Penggajian Bulanan';
+
+    protected static ?int $navigationSort = 3;
+
+    public static function getNavigationBadge(): ?string
+    {
+        $draftCount = static::getModel()::where('status', 'draft')->count();
+
+        return $draftCount > 0 ? (string) $draftCount : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'warning';
+    }
 
     public static function form(Schema $schema): Schema
     {

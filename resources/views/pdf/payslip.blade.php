@@ -11,7 +11,7 @@
             margin: 24px;
         }
         .header {
-            border-bottom: 2px solid #111827;
+            border-bottom: 3px solid #183526;
             padding-bottom: 12px;
             margin-bottom: 18px;
         }
@@ -19,17 +19,20 @@
             font-size: 18px;
             font-weight: bold;
             letter-spacing: 0.5px;
+            color: #183526;
             margin: 0;
         }
         .company-sub {
             font-size: 12px;
-            color: #4b5563;
+            color: #8c5308;
+            font-weight: bold;
             margin: 2px 0 0 0;
         }
         .doc-title {
             text-align: center;
             font-size: 14px;
             font-weight: bold;
+            color: #183526;
             margin: 14px 0 18px 0;
             text-transform: uppercase;
         }
@@ -51,14 +54,15 @@
         }
         .section-title {
             font-weight: bold;
-            background-color: #f3f4f6;
-            border: 1px solid #d1d5db;
+            background-color: #f3efe4;
+            color: #183526;
+            border: 1px solid #d7ceb8;
             padding: 7px 10px;
             margin-top: 16px;
             font-size: 12px;
         }
         .detail-table td {
-            border: 1px solid #d1d5db;
+            border: 1px solid #d7ceb8;
             padding: 7px 10px;
         }
         .amount {
@@ -67,12 +71,13 @@
         }
         .subtotal td {
             font-weight: bold;
-            background-color: #f9fafb;
+            background-color: #faf8f3;
         }
         .take-home {
             margin-top: 18px;
-            border: 2px solid #111827;
-            background-color: #f3f4f6;
+            border: 2px solid #183526;
+            background-color: #f3efe4;
+            color: #183526;
         }
         .take-home td {
             padding: 10px 12px;
@@ -113,7 +118,7 @@
 
     <div class="header">
         <p class="company-name">PT SINAR TANI</p>
-        <p class="company-sub">Divisi HRD &amp; Penggajian</p>
+        <p class="company-sub">Peternakan Ayam Petelur &mdash; Divisi HRD &amp; Penggajian</p>
     </div>
 
     <div class="doc-title">Slip Gaji Karyawan &mdash; Periode {{ $periodLabel }}</div>

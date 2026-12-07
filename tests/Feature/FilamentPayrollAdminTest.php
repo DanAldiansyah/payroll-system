@@ -8,6 +8,9 @@ use App\Filament\Resources\Payrolls\Pages\CreatePayroll;
 use App\Filament\Resources\Payrolls\Pages\EditPayroll;
 use App\Filament\Resources\Payrolls\Pages\ListPayrolls;
 use App\Filament\Resources\Payrolls\PayrollResource;
+use App\Filament\Widgets\CompanyOverviewWidget;
+use App\Filament\Widgets\PayrollStatsOverview;
+use App\Filament\Widgets\TodayAttendanceWidget;
 use App\Models\AttendanceLog;
 use App\Models\Employee;
 use App\Models\Payroll;
@@ -394,4 +397,15 @@ it('bulk locks all draft payrolls for a chosen month and year from header action
 
     expect($marchDraft->fresh()->status)->toBe('locked')
         ->and($aprilDraft->fresh()->status)->toBe('draft');
+});
+
+it('renders PT Sinar Tani branded dashboard and operational widgets', function (): void {
+    $this->get('/admin')
+        ->assertOk()
+        ->assertSee('PT Sinar Tani')
+        ->assertSee('Peternakan Ayam Petelur');
+
+    Livewire::test(CompanyOverviewWidget::class)->assertOk();
+    Livewire::test(PayrollStatsOverview::class)->assertOk();
+    Livewire::test(TodayAttendanceWidget::class)->assertOk();
 });

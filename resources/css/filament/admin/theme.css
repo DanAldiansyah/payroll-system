@@ -1,0 +1,137 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+
+/* PT Sinar Tani — Layer-Egg Agribusiness Theme (Operate Mode) */
+@layer base {
+    body.fi-body {
+        background-color: #f7f4ec;
+    }
+
+    .dark body.fi-body {
+        background-color: #121714;
+    }
+}
+
+/* Warm earthy surfaces */
+.fi-topbar {
+    background-color: rgba(255, 253, 248, 0.92);
+    border-bottom: 1px solid #e6dfd1;
+    backdrop-filter: blur(8px);
+}
+
+.dark .fi-topbar {
+    background-color: rgba(20, 27, 23, 0.92);
+    border-bottom-color: #27322c;
+}
+
+/* Deep agricultural forest-green sidebar ("Tani") with golden sunrise accents ("Sinar") */
+.fi-sidebar {
+    background-color: #183526;
+    border-right: 1px solid #12291d;
+}
+
+.dark .fi-sidebar {
+    background-color: #10241a;
+    border-right-color: #1d3528;
+}
+
+.fi-sidebar-header {
+    background-color: #142c20;
+    border-bottom: 1px solid rgba(229, 162, 48, 0.16);
+}
+
+.dark .fi-sidebar-header {
+    background-color: #0d1e15;
+}
+
+.fi-sidebar .st-brand-mark {
+    background-color: rgba(250, 246, 236, 0.1);
+}
+
+.fi-sidebar .st-brand-title {
+    color: #faf6ec;
+}
+
+.fi-sidebar .st-brand-sub {
+    color: #b7cbbd;
+}
+
+.fi-sidebar-group-label,
+.fi-sidebar-group-btn {
+    color: #9bb5a4;
+}
+
+.fi-sidebar-item-btn {
+    color: #e6e2d6;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+.fi-sidebar-item-btn:hover {
+    background-color: rgba(250, 246, 236, 0.08);
+    color: #ffffff;
+}
+
+.fi-sidebar-item-btn .fi-icon {
+    color: #a7c0b0;
+}
+
+.fi-sidebar-item-btn:hover .fi-icon {
+    color: #f4c15d;
+}
+
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    background-color: rgba(229, 162, 48, 0.16);
+    color: #fbe3ad;
+    box-shadow: inset 3px 0 0 #e5a230;
+}
+
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-icon {
+    color: #f4c15d;
+}
+
+.fi-sidebar-close-btn,
+.fi-sidebar .fi-icon-btn {
+    color: #c5d6cb;
+}
+
+/* Cards, tables, and stats polish */
+.fi-section,
+.fi-ta-ctn,
+.fi-wi-stats-overview-stat {
+    border-color: #e6dfd1;
+}
+
+.dark .fi-section,
+.dark .fi-ta-ctn,
+.dark .fi-wi-stats-overview-stat {
+    background-color: #19201c;
+    border-color: #29332d;
+}
+
+.fi-wi-stats-overview-stat-value,
+.fi-ta-cell {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Login page ("Sinar" sunrise warmth + farm identity) */
+.fi-simple-layout {
+    background: linear-gradient(155deg, #f8f4ea 0%, #efece0 55%, #e4ece4 100%);
+}
+
+.dark .fi-simple-layout {
+    background: linear-gradient(155deg, #101713 0%, #15211a 60%, #1a241b 100%);
+}
+
+.fi-simple-main {
+    border: 1px solid #e6dfd1;
+    border-top: 4px solid #183526;
+    box-shadow: 0 18px 40px -24px rgba(24, 53, 38, 0.28);
+}
+
+.dark .fi-simple-main {
+    background-color: #19201c;
+    border-color: #29332d;
+    border-top-color: #e5a230;
+}
