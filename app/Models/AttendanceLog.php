@@ -22,11 +22,22 @@ class AttendanceLog extends Model
     /** @use HasFactory<AttendanceLogFactory> */
     use HasFactory;
 
+    public const string CHECK_OUT_EARLIEST_TIME = '16:30:00';
+
     protected static function booted(): void
     {
         static::saving(function (self $log): void {
             if ($log->scanned_at !== null) {
                 $log->scanned_date = $log->scanned_at->toDateString();
+            }
+
+            if (
+                $log->check_out_at !== null
+                && in_array($log->status, ['on_time', 'late'], true)
+                && $log->check_out_at->format('H:i:s') < self::CHECK_OUT_EARLIEST_TIME
+            ) {
+                $log->status = 'alpa';
+                $log->remarks = $log->remarks ?: 'Pulang sebelum jam pulang (< 16:30 WIB)';
             }
         });
 

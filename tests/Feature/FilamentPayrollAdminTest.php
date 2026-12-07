@@ -1,6 +1,7 @@
 <?php
 
 use App\Filament\Resources\AttendanceLogs\Pages\CreateAttendanceLog;
+use App\Filament\Resources\AttendanceLogs\Pages\EditAttendanceLog;
 use App\Filament\Resources\AttendanceLogs\Pages\ListAttendanceLogs;
 use App\Filament\Resources\Employees\Pages\ListEmployees;
 use App\Filament\Resources\Payrolls\Pages\CreatePayroll;
@@ -321,4 +322,46 @@ it('protects locked payrolls and syncs draft payrolls during bulk delete actions
 
     expect(Payroll::find($draftPayroll->id))->toBeNull()
         ->and(Payroll::find($lockedPayroll->id))->not->toBeNull();
+});
+
+it('automatically sets status to alpa when check_out_at before 16:30 WIB is saved manually in filament', function (): void {
+    $employee = Employee::factory()->create([
+        'basic_salary' => 2800000,
+        'fixed_allowance' => 500000,
+    ]);
+
+    $payroll = Payroll::factory()->for($employee)->create([
+        'month' => 3,
+        'year' => 2026,
+        'work_days' => 1,
+        'late_days' => 0,
+        'leave_days' => 0,
+        'absent_days' => 27,
+        'net_salary' => 600000,
+        'status' => 'draft',
+    ]);
+
+    $log = AttendanceLog::factory()->for($employee)->create([
+        'scanned_at' => '2026-03-10 08:00:00',
+        'check_out_at' => '2026-03-10 17:00:00',
+        'status' => 'on_time',
+        'remarks' => null,
+    ]);
+
+    Livewire::test(EditAttendanceLog::class, ['record' => $log->getRouteKey()])
+        ->fillForm([
+            'check_out_at' => '2026-03-10 14:00:00',
+            'status' => 'on_time',
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $log->refresh();
+    $payroll->refresh();
+
+    expect($log->status)->toBe('alpa')
+        ->and($log->remarks)->toBe('Pulang sebelum jam pulang (< 16:30 WIB)')
+        ->and($payroll->work_days)->toBe(0)
+        ->and($payroll->absent_days)->toBe(28)
+        ->and((float) $payroll->net_salary)->toBe(500000.0);
 });

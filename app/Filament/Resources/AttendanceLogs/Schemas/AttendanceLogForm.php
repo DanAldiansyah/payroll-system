@@ -9,6 +9,7 @@ use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
 
@@ -51,6 +52,27 @@ class AttendanceLogForm
                     ->label('Jam Pulang (WIB)')
                     ->seconds(true)
                     ->after('scanned_at')
+                    ->helperText('Jam pulang sebelum 16:30 WIB otomatis mengubah status menjadi Alpa.')
+                    ->live(onBlur: true)
+                    ->afterStateUpdated(function (?string $state, Get $get, Set $set): void {
+                        if (blank($state)) {
+                            return;
+                        }
+
+                        $checkOutTime = CarbonImmutable::parse($state)->format('H:i:s');
+                        $currentStatus = $get('status');
+
+                        if (
+                            $checkOutTime < AttendanceLog::CHECK_OUT_EARLIEST_TIME
+                            && in_array($currentStatus, [null, '', 'on_time', 'late'], true)
+                        ) {
+                            $set('status', 'alpa');
+
+                            if (blank($get('remarks'))) {
+                                $set('remarks', 'Pulang sebelum jam pulang (< 16:30 WIB)');
+                            }
+                        }
+                    })
                     ->nullable(),
                 Select::make('status')
                     ->label('Status')
