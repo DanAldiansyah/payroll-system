@@ -18,6 +18,8 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -414,4 +416,68 @@ it('renders PT Sinar Tani branded dashboard, mobile navigation, and portal home 
     Livewire::test(CompanyOverviewWidget::class)->assertOk();
     Livewire::test(PayrollStatsOverview::class)->assertOk();
     Livewire::test(TodayAttendanceWidget::class)->assertOk();
+});
+
+it('downloads employee csv template and imports valid batch csv including semicolon delimiter', function (): void {
+    Storage::fake('local');
+
+    Livewire::test(ListEmployees::class)
+        ->callAction('downloadCsvTemplate')
+        ->assertHasNoActionErrors()
+        ->assertFileDownloaded('template-karyawan.csv', contentType: 'text/csv; charset=UTF-8');
+
+    $csvContent = "\xEF\xBB\xBFnip;name;division;basic_salary;fixed_allowance;fingerprint_id\n"
+        ."ST-0101;Rina Wulandari;Kandang Layer;3500000;500000;FP101\n"
+        ."ST-0102;Dedi Kurniawan;Gudang Pakan;3200000;;FP102\n";
+
+    $file = UploadedFile::fake()->createWithContent('karyawan.csv', $csvContent);
+
+    Livewire::test(ListEmployees::class)
+        ->callAction('importCsv', data: [
+            'csv_file' => $file,
+        ])
+        ->assertHasNoActionErrors()
+        ->assertNotified('Impor karyawan berhasil');
+
+    $this->assertDatabaseHas('employees', [
+        'nip' => 'ST-0101',
+        'name' => 'Rina Wulandari',
+        'division' => 'Kandang Layer',
+        'basic_salary' => 3500000,
+        'fixed_allowance' => 500000,
+        'fingerprint_id' => 'FP101',
+    ]);
+
+    $this->assertDatabaseHas('employees', [
+        'nip' => 'ST-0102',
+        'name' => 'Dedi Kurniawan',
+        'fixed_allowance' => 0,
+        'fingerprint_id' => 'FP102',
+    ]);
+});
+
+it('rolls back entire batch import when csv contains duplicate or invalid rows', function (): void {
+    Storage::fake('local');
+
+    Employee::factory()->create([
+        'nip' => 'ST-0200',
+        'fingerprint_id' => 'FP200',
+    ]);
+
+    $csvContent = "nip,name,division,basic_salary,fixed_allowance,fingerprint_id\n"
+        ."ST-0201,Valid User,Distribusi,3500000,500000,FP201\n"
+        ."ST-0200,Duplicate Nip,Distribusi,3500000,500000,FP202\n";
+
+    $file = UploadedFile::fake()->createWithContent('invalid.csv', $csvContent);
+
+    Livewire::test(ListEmployees::class)
+        ->callAction('importCsv', data: [
+            'csv_file' => $file,
+        ])
+        ->assertHasNoActionErrors()
+        ->assertNotified('Impor CSV dibatalkan');
+
+    $this->assertDatabaseMissing('employees', [
+        'nip' => 'ST-0201',
+    ]);
 });
