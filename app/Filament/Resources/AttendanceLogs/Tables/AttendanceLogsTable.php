@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\AttendanceLogs\Tables;
 
+use App\Models\AttendanceLog;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -16,17 +17,23 @@ class AttendanceLogsTable
             ->columns([
                 TextColumn::make('employee.name')
                     ->label('Nama Karyawan')
+                    ->description(fn (AttendanceLog $record): string => $record->employee?->division ?? '')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->weight('medium'),
                 TextColumn::make('scanned_at')
                     ->label('Jam Masuk')
                     ->dateTime('d M Y H:i:s')
+                    ->description(fn (AttendanceLog $record): string => $record->check_out_at
+                        ? 'Pulang '.$record->check_out_at->format('H:i')
+                        : 'Belum pulang')
                     ->sortable(),
                 TextColumn::make('check_out_at')
                     ->label('Jam Pulang')
                     ->dateTime('d M Y H:i:s')
                     ->placeholder('Belum Pulang')
-                    ->sortable(),
+                    ->sortable()
+                    ->visibleFrom('md'),
                 TextColumn::make('status')
                     ->label('Status')
                     ->badge()
@@ -39,7 +46,8 @@ class AttendanceLogsTable
                     }),
                 TextColumn::make('remarks')
                     ->label('Keterangan')
-                    ->limit(40),
+                    ->limit(40)
+                    ->visibleFrom('lg'),
             ])
             ->defaultSort('scanned_at', 'desc')
             ->filters([

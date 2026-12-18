@@ -24,31 +24,46 @@ class PayrollsTable
             ->columns([
                 TextColumn::make('employee.name')
                     ->label('Karyawan')
+                    ->description(fn (Payroll $record): string => sprintf(
+                        '%02d/%d, %d kerja, %d telat, %d alpa',
+                        $record->month,
+                        $record->year,
+                        $record->work_days,
+                        $record->late_days,
+                        $record->absent_days,
+                    ))
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->weight('medium'),
                 TextColumn::make('period')
                     ->label('Periode')
-                    ->state(fn (Payroll $record): string => sprintf('%02d/%d', $record->month, $record->year)),
+                    ->state(fn (Payroll $record): string => sprintf('%02d/%d', $record->month, $record->year))
+                    ->visibleFrom('md'),
                 TextColumn::make('work_days')
                     ->label('Hari Kerja')
                     ->numeric()
-                    ->sortable(),
+                    ->sortable()
+                    ->visibleFrom('md'),
                 TextColumn::make('late_days')
                     ->label('Terlambat')
                     ->numeric()
-                    ->sortable(),
+                    ->sortable()
+                    ->visibleFrom('lg'),
                 TextColumn::make('overtime_days')
                     ->label('Lembur')
                     ->numeric()
-                    ->sortable(),
+                    ->sortable()
+                    ->visibleFrom('lg'),
                 TextColumn::make('leave_days')
                     ->label('Cuti')
                     ->numeric()
-                    ->sortable(),
+                    ->sortable()
+                    ->visibleFrom('xl'),
                 TextColumn::make('absent_days')
                     ->label('Alpa')
                     ->numeric()
-                    ->sortable(),
+                    ->sortable()
+                    ->visibleFrom('lg'),
                 TextColumn::make('net_salary')
                     ->label('Gaji Bersih')
                     ->money('IDR')

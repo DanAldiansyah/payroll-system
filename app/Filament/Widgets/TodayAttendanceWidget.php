@@ -20,27 +20,28 @@ class TodayAttendanceWidget extends TableWidget
         $today = CarbonImmutable::now('Asia/Jakarta');
 
         return $table
-            ->heading('Aktivitas Presensi Hari Ini ('.$today->format('d M Y').')')
+            ->heading('Presensi Hari Ini ('.$today->format('d M Y').')')
             ->query(fn (): Builder => AttendanceLog::query()
                 ->with('employee')
                 ->where('scanned_date', $today->toDateString())
                 ->latest('scanned_at'))
             ->columns([
                 TextColumn::make('employee.name')
-                    ->label('Nama Karyawan')
+                    ->label('Karyawan')
+                    ->description(fn (AttendanceLog $record): string => $record->employee?->division ?? '')
                     ->searchable()
                     ->weight('medium'),
-                TextColumn::make('employee.division')
-                    ->label('Divisi')
-                    ->badge()
-                    ->color('gray'),
                 TextColumn::make('scanned_at')
-                    ->label('Jam Masuk')
-                    ->dateTime('H:i:s'),
+                    ->label('Masuk')
+                    ->dateTime('H:i')
+                    ->description(fn (AttendanceLog $record): string => $record->check_out_at
+                        ? 'Pulang '.$record->check_out_at->format('H:i')
+                        : 'Belum pulang'),
                 TextColumn::make('check_out_at')
-                    ->label('Jam Pulang')
+                    ->label('Pulang')
                     ->dateTime('H:i:s')
-                    ->placeholder('Belum Pulang'),
+                    ->placeholder('Belum pulang')
+                    ->visibleFrom('md'),
                 TextColumn::make('status')
                     ->label('Status')
                     ->badge()
@@ -54,10 +55,11 @@ class TodayAttendanceWidget extends TableWidget
                 TextColumn::make('remarks')
                     ->label('Keterangan')
                     ->placeholder('-')
-                    ->limit(40),
+                    ->limit(36)
+                    ->visibleFrom('lg'),
             ])
             ->emptyStateHeading('Belum ada presensi hari ini')
-            ->emptyStateDescription('Data tap masuk dan pulang karyawan hari ini akan muncul otomatis di sini.')
+            ->emptyStateDescription('Data tap masuk dan pulang karyawan hari ini akan muncul di sini.')
             ->paginated([5, 10, 25]);
     }
 }

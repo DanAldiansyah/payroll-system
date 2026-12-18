@@ -1,18 +1,16 @@
-<div class="st-brand flex items-center gap-3 select-none">
-    <span class="st-brand-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#183526] ring-1 ring-[#E5A230]/40 shadow-xs">
-        <svg class="h-6 w-6" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-            <path d="M14 43C19 34 25 30 32 30C39 30 45 34 50 43" stroke="#E5A230" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
-            <path d="M32 13C24.5 13 19 24.5 19 35C19 44 24.8 50 32 50C39.2 50 45 44 45 35C45 24.5 39.5 13 32 13Z" fill="#FAF6EC"/>
-            <circle cx="32" cy="36" r="7.5" fill="#E5A230"/>
-            <path d="M21 44.5C25.5 41.5 30 41 35 43.5C31 48 25 49 21 44.5Z" fill="#2E6B47"/>
+<div class="flex items-center gap-2.5 select-none">
+    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#1B5E3A]">
+        <svg class="h-5 w-5" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <path d="M32 12C24.5 12 19 23.5 19 34.5C19 43.5 24.8 50 32 50C39.2 50 45 43.5 45 34.5C45 23.5 39.5 12 32 12Z" fill="#FFFFFF"/>
+            <circle cx="32" cy="35.5" r="7.5" fill="#D97706"/>
         </svg>
     </span>
 
     <span class="flex flex-col leading-tight">
-        <span class="st-brand-title text-sm font-bold tracking-tight text-stone-900 dark:text-stone-100">
+        <span class="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
             PT Sinar Tani
         </span>
-        <span class="st-brand-sub text-[11px] font-medium tracking-wide text-stone-500 dark:text-stone-400">
+        <span class="text-[11px] font-normal text-zinc-500 dark:text-zinc-400">
             Peternakan Ayam Petelur
         </span>
     </span>

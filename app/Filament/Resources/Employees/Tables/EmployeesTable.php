@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Employees\Tables;
 
+use App\Models\Employee;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -17,18 +18,23 @@ class EmployeesTable
                 TextColumn::make('nip')
                     ->label('NIP')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->visibleFrom('md'),
                 TextColumn::make('name')
                     ->label('Nama Karyawan')
+                    ->description(fn (Employee $record): string => "{$record->nip}, {$record->division}")
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->weight('medium'),
                 TextColumn::make('division')
                     ->label('Divisi')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->visibleFrom('md'),
                 TextColumn::make('fingerprint_id')
                     ->label('Fingerprint ID')
-                    ->searchable(),
+                    ->searchable()
+                    ->visibleFrom('lg'),
                 TextColumn::make('basic_salary')
                     ->label('Gaji Pokok')
                     ->money('IDR')
@@ -36,7 +42,8 @@ class EmployeesTable
                 TextColumn::make('fixed_allowance')
                     ->label('Tunjangan Tetap')
                     ->money('IDR')
-                    ->sortable(),
+                    ->sortable()
+                    ->visibleFrom('lg'),
             ])
             ->filters([
                 //

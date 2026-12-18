@@ -399,11 +399,17 @@ it('bulk locks all draft payrolls for a chosen month and year from header action
         ->and($aprilDraft->fresh()->status)->toBe('draft');
 });
 
-it('renders PT Sinar Tani branded dashboard and operational widgets', function (): void {
-    $this->get('/admin')
+it('renders PT Sinar Tani branded dashboard, mobile navigation, and portal home page', function (): void {
+    $this->get('/')
         ->assertOk()
         ->assertSee('PT Sinar Tani')
         ->assertSee('Peternakan Ayam Petelur');
+
+    $this->get('/admin')
+        ->assertOk()
+        ->assertSee('PT Sinar Tani')
+        ->assertSee('Peternakan Ayam Petelur')
+        ->assertSee('Navigasi utama mobile');
 
     Livewire::test(CompanyOverviewWidget::class)->assertOk();
     Livewire::test(PayrollStatsOverview::class)->assertOk();

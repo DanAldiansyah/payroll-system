@@ -1,46 +1,30 @@
 <x-filament-widgets::widget>
-    <div class="relative overflow-hidden rounded-2xl bg-[#183526] px-6 py-6 text-[#FAF6EC] shadow-sm ring-1 ring-[#E5A230]/25 dark:bg-[#13291E]">
-        <div
-            class="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full opacity-20"
-            style="background: radial-gradient(circle, #E5A230 0%, transparent 70%);"
-        ></div>
-
-        <div class="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-            <div class="flex flex-col gap-2">
-                <div class="flex flex-wrap items-center gap-2 text-xs font-medium text-[#D8E5DC]">
-                    <span class="inline-flex items-center gap-1.5 rounded-full bg-[#E5A230]/20 px-2.5 py-0.5 text-[#F7D78C] ring-1 ring-[#E5A230]/35">
-                        PT Sinar Tani &middot; Peternakan Ayam Petelur
-                    </span>
-                    <span class="text-[#B7CBBD]">{{ $todayLabel }}</span>
-                </div>
-
-                <h2 class="text-xl font-bold tracking-tight text-white sm:text-2xl">
-                    Selamat datang, {{ $userName }}
-                </h2>
-
-                <p class="max-w-2xl text-sm text-[#D1E0D6]">
-                    Pantau kehadiran harian pekerja kandang &amp; kantor serta kelola penggajian bulanan secara akurat.
+    <div class="rounded-xl border border-zinc-200 bg-white p-4 sm:p-5 dark:border-zinc-800 dark:bg-[#161B22]">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div class="space-y-1">
+                <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                    {{ $todayLabel }}
                 </p>
-
-                <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#C1D4C7]">
-                    <span>Masuk tepat waktu: <strong class="text-[#F7D78C]">&le; 08:15 WIB</strong></span>
-                    <span>Pulang minimal: <strong class="text-[#F7D78C]">&ge; 16:30 WIB</strong></span>
-                    <span>Standar kerja: <strong class="text-[#F7D78C]">28 hari/bulan</strong></span>
-                </div>
+                <h2 class="text-base font-semibold tracking-tight text-zinc-900 sm:text-lg dark:text-zinc-100">
+                    Ringkasan Operasional HRD
+                </h2>
+                <p class="text-sm text-zinc-600 dark:text-zinc-400">
+                    Batas masuk 08:15 WIB, pulang minimal 16:30 WIB, standar 28 hari kerja per bulan.
+                </p>
             </div>
 
-            <div class="flex shrink-0 flex-wrap items-center gap-3">
+            <div class="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:items-center">
                 <a
                     href="{{ $attendanceUrl }}"
-                    class="inline-flex items-center justify-center rounded-xl bg-[#E5A230] px-4 py-2.5 text-sm font-semibold text-[#183526] shadow-xs transition hover:bg-[#EEB146]"
+                    class="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#1B5E3A] px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-[#154A2D]"
                 >
                     Presensi Harian
                 </a>
                 <a
                     href="{{ $payrollUrl }}"
-                    class="inline-flex items-center justify-center rounded-xl bg-white/10 px-4 py-2.5 text-sm font-semibold text-[#FAF6EC] ring-1 ring-white/20 transition hover:bg-white/15"
+                    class="inline-flex min-h-10 items-center justify-center rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
                 >
-                    Kelola Penggajian
+                    Penggajian
                 </a>
             </div>
         </div>

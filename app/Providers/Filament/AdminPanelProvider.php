@@ -13,6 +13,7 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -31,13 +32,13 @@ class AdminPanelProvider extends PanelProvider
             ->login()
             ->brandName('PT Sinar Tani')
             ->brandLogo(fn () => view('filament.brand-logo'))
-            ->brandLogoHeight('2.5rem')
+            ->brandLogoHeight('2.25rem')
             ->favicon(asset('favicon-sinartani.svg'))
-            ->font('Plus Jakarta Sans')
+            ->font('Instrument Sans')
             ->sidebarCollapsibleOnDesktop()
             ->colors([
-                'primary' => Color::hex('#B86E08'),
-                'gray' => Color::Stone,
+                'primary' => Color::hex('#1B5E3A'),
+                'gray' => Color::Zinc,
                 'success' => Color::Emerald,
                 'warning' => Color::Amber,
                 'danger' => Color::Rose,
@@ -58,6 +59,10 @@ class AdminPanelProvider extends PanelProvider
                 PayrollStatsOverview::class,
                 TodayAttendanceWidget::class,
             ])
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn () => view('filament.mobile-bottom-nav'),
+            )
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
